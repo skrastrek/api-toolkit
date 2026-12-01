@@ -47,7 +47,7 @@ class ApiGatewayRestSseLambdaFunctionTest {
             function().handle(apiGatewayProxyV1EventJson().byteInputStream(), viaSuspend, TestContext())
 
             val viaBlocking = ByteArrayOutputStream()
-            function().handleRequest(apiGatewayProxyV1EventJson().byteInputStream(), viaBlocking, TestContext())
+            function().handleRequest(apiGatewayProxyV1EventJson().byteInputStream(), viaBlocking, awsTestContext)
 
             assertContentEquals(viaSuspend.toByteArray(), viaBlocking.toByteArray())
         }

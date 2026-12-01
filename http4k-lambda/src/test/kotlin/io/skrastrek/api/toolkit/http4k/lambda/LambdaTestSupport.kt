@@ -1,32 +1,41 @@
 package io.skrastrek.api.toolkit.http4k.lambda
 
-import com.amazonaws.services.lambda.runtime.Context
-import com.amazonaws.services.lambda.runtime.LambdaLogger
+import io.skrastrek.aws.lambda.kotlin.core.Context
 import io.skrastrek.aws.lambda.kotlin.core.EmptyContext
+import io.skrastrek.aws.lambda.kotlin.core.LambdaLogger
+import io.skrastrek.aws.lambda.kotlin.coroutines.SuspendingRequestStreamHandler
+import kotlinx.io.asSink
+import kotlinx.io.asSource
+import kotlinx.io.buffered
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.InputStream
+import java.io.OutputStream
+import java.lang.reflect.Proxy
+import com.amazonaws.services.lambda.runtime.Context as AwsContext
 
-/**
- * [EmptyContext.getLogger] returns null, and the lambda functions log on their error paths, so tests
- * that exercise those paths need a context that actually carries a logger.
- */
+/** Captures what the lambda functions log on their error paths, so tests can assert on it. */
 class TestContext : Context by EmptyContext {
     val logged = mutableListOf<String>()
 
-    private val lambdaLogger =
-        object : LambdaLogger {
-            override fun log(message: String) {
-                logged += message
-            }
+    override val logger = LambdaLogger { logged += it }
+}
 
-            override fun log(message: ByteArray) {
-                logged += String(message, Charsets.UTF_8)
-            }
-        }
+/** Bare AWS context for the managed-runtime `handleRequest` bridge; the happy path reads nothing from it. */
+val awsTestContext: AwsContext =
+    Proxy.newProxyInstance(AwsContext::class.java.classLoader, arrayOf(AwsContext::class.java)) { _, _, _ -> null } as AwsContext
 
-    override fun getLogger(): LambdaLogger = lambdaLogger
+/** Lets tests drive a handler with plain java.io streams, the way the managed Java runtime does. */
+suspend fun SuspendingRequestStreamHandler.handle(
+    input: InputStream,
+    output: OutputStream,
+    context: Context,
+) {
+    val sink = output.asSink().buffered()
+    handle(input.asSource().buffered(), sink, context)
+    sink.flush()
 }
 
 fun apiGatewayProxyV1EventJson(

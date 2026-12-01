@@ -1,11 +1,15 @@
 package io.skrastrek.api.toolkit.http4k.lambda
 
-import com.amazonaws.services.lambda.runtime.Context
+import io.skrastrek.aws.lambda.kotlin.core.Context
 import io.skrastrek.aws.lambda.kotlin.coroutines.SuspendingRequestStreamHandler
 import io.skrastrek.aws.lambda.kotlin.events.ApiGatewayProxyV1Event
 import io.skrastrek.aws.lambda.kotlin.events.ApiGatewayProxyV1Serializers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
+import kotlinx.io.Sink
+import kotlinx.io.Source
+import kotlinx.io.asInputStream
+import kotlinx.io.asOutputStream
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromStream
@@ -37,11 +41,13 @@ open class ApiGatewayRestSseLambdaFunction(
      * a custom/native runtime calls this method directly and never pays for that bridge.
      */
     override suspend fun handle(
-        input: InputStream,
-        output: OutputStream,
+        input: Source,
+        output: Sink,
         context: Context,
     ) {
         withContext(IO) {
+            val input = input.asInputStream()
+            val output = output.asOutputStream()
             val request =
                 runCatching {
                     decodeEvent(input).toHttp4kRequest()

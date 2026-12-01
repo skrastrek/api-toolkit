@@ -115,7 +115,7 @@ class ApiGatewayRestPolyLambdaFunctionTest {
             ApiGatewayRestPolyLambdaFunction(poly()).handle(event.byteInputStream(), viaSuspend, TestContext())
 
             val viaBlocking = ByteArrayOutputStream()
-            ApiGatewayRestPolyLambdaFunction(poly()).handleRequest(event.byteInputStream(), viaBlocking, TestContext())
+            ApiGatewayRestPolyLambdaFunction(poly()).handleRequest(event.byteInputStream(), viaBlocking, awsTestContext)
 
             assertContentEquals(viaSuspend.toByteArray(), viaBlocking.toByteArray())
         }
