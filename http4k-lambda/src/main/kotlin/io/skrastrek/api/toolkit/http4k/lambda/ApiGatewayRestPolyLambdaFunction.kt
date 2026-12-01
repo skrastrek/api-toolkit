@@ -1,10 +1,14 @@
 package io.skrastrek.api.toolkit.http4k.lambda
 
-import com.amazonaws.services.lambda.runtime.Context
+import io.skrastrek.aws.lambda.kotlin.core.Context
 import io.skrastrek.aws.lambda.kotlin.coroutines.SuspendingRequestStreamHandler
 import io.skrastrek.aws.lambda.kotlin.events.ApiGatewayProxyV1Serializers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
+import kotlinx.io.Sink
+import kotlinx.io.Source
+import kotlinx.io.asInputStream
+import kotlinx.io.asOutputStream
 import org.http4k.core.HttpHandler
 import org.http4k.core.PolyHandler
 import org.http4k.core.Request
@@ -37,11 +41,13 @@ open class ApiGatewayRestPolyLambdaFunction(
      * private helpers below stay blocking on purpose — they only ever run inside this [IO] block.
      */
     override suspend fun handle(
-        input: InputStream,
-        output: OutputStream,
+        input: Source,
+        output: Sink,
         context: Context,
     ) {
         withContext(IO) {
+            val input = input.asInputStream()
+            val output = output.asOutputStream()
             val request =
                 runCatching {
                     decodeEvent(input).toHttp4kRequest()
