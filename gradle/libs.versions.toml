@@ -2,7 +2,7 @@
 # Plugins
 kotlin = "2.4.21"
 
-ktlint = "14.2.0"
+ktlint = "15.0.1"
 
 maven-publish = "0.37.0"
 
