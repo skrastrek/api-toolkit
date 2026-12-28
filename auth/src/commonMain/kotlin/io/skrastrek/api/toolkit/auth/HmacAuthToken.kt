@@ -84,6 +84,8 @@ class HmacAuthTokenValidator<P>(
         val providedSig =
             runCatching { base64UrlDecoder.decode(signaturePart) }
                 .getOrElse { throw MalformedHmacToken("invalid signature encoding") }
+        // Not cryptography-kotlin's signatureVerifier(): its OpenSSL provider, the one on Linux native,
+        // compares with contentEquals, which returns at the first differing byte.
         if (!hmac.sign(envelopeEncoded).constantTimeEquals(providedSig)) throw InvalidHmacSignature()
 
         val envelopeJson =

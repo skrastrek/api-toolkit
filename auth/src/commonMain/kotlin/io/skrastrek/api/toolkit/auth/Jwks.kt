@@ -31,9 +31,9 @@ internal data class JwkSet(
 
 private val jwksJson = Json { ignoreUnknownKeys = true }
 
-/** Supplies the issuer's signing keys by `kid`. Called again when a token names a key it lacks. */
+/** Supplies the issuer's JWK Set. Called again when a token names a key it lacks. */
 fun interface JwkSetProvider {
-    suspend fun getKeys(): Map<String?, JwkKey>
+    suspend fun getKeys(): List<JwkKey>
 
     companion object {
         /**
@@ -41,7 +41,7 @@ fun interface JwkSetProvider {
          * `<issuer>/.well-known/jwks.json` made with the caller's HTTP client.
          */
         fun fromJson(fetch: suspend () -> String): JwkSetProvider =
-            JwkSetProvider { jwksJson.decodeFromString(JwkSet.serializer(), fetch()).keys.associateBy { it.kid } }
+            JwkSetProvider { jwksJson.decodeFromString(JwkSet.serializer(), fetch()).keys }
     }
 }
 
@@ -59,7 +59,7 @@ internal class SigningKeys(
     private val minRefreshInterval: Duration,
 ) {
     private class Snapshot(
-        val keys: Map<String?, RSA.PKCS1.PublicKey>,
+        val keys: Map<String, RSA.PKCS1.PublicKey>,
         val attemptedAt: Instant,
     )
 
@@ -68,7 +68,7 @@ internal class SigningKeys(
     @Volatile
     private var snapshot: Snapshot? = null
 
-    suspend fun find(kid: String?): RSA.PKCS1.PublicKey? {
+    suspend fun find(kid: String): RSA.PKCS1.PublicKey? {
         snapshot?.keys?.get(kid)?.let { return it }
         return mutex.withLock {
             val current = snapshot
@@ -100,9 +100,11 @@ internal class SigningKeys(
 private val rsaKeyDecoder by lazy { CryptographyProvider.Default.get(RSA.PKCS1).publicKeyDecoder(SHA256) }
 
 // Keys this validator cannot use are left out: a token signed with one then fails as an unknown key.
-private suspend fun Map<String?, JwkKey>.importRsaKeys(): Map<String?, RSA.PKCS1.PublicKey> =
+// Tokens must name their key, so a key without a `kid` could never be selected.
+private suspend fun List<JwkKey>.importRsaKeys(): Map<String, RSA.PKCS1.PublicKey> =
     buildMap {
-        for ((kid, jwk) in this@importRsaKeys) {
+        for (jwk in this@importRsaKeys) {
+            val kid = jwk.kid ?: continue
             if (jwk.kty != "RSA") continue
             if (jwk.use != null && jwk.use != "sig") continue
             if (jwk.alg != null && jwk.alg != "RS256") continue

@@ -87,4 +87,4 @@ internal suspend fun TestSigningKey.buildToken(
     kid: String? = jwk.kid,
     alg: String = "RS256",
     payloadJson: String = buildPayloadJson(),
-): String = sign("""{"alg":"$alg","kid":"$kid"}""", payloadJson)
+): String = sign(if (kid == null) """{"alg":"$alg"}""" else """{"alg":"$alg","kid":"$kid"}""", payloadJson)

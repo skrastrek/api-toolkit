@@ -15,7 +15,7 @@ class JwtValidatorTest {
             JwtValidator(
                 issuer = ISSUER,
                 allowedClientIds = setOf(CLIENT_ID),
-                jwkSetProvider = JwkSetProvider { mapOf(KID to key.jwk) },
+                jwkSetProvider = JwkSetProvider { listOf(key.jwk) },
             )
         return key to validator
     }
@@ -111,8 +111,66 @@ class JwtValidatorTest {
         runTest {
             val key = TestSigningKey.generate()
             val validator =
-                JwtValidator(ISSUER, setOf(CLIENT_ID), JwkSetProvider { mapOf(KID to key.jwk.copy(use = "enc")) })
+                JwtValidator(ISSUER, setOf(CLIENT_ID), JwkSetProvider { listOf(key.jwk.copy(use = "enc")) })
             assertFailsWith<UnknownSigningKey> { validator.validate(key.buildToken()) }
+        }
+
+    @Test
+    fun `token without kid throws MalformedJwt`() =
+        runTest {
+            val (key, validator) = fixture()
+            assertFailsWith<MalformedJwt> { validator.validate(key.buildToken(kid = null)) }
+        }
+
+    @Test
+    fun `token with JSON null kid throws MalformedJwt`() =
+        runTest {
+            val (key, validator) = fixture()
+            assertFailsWith<MalformedJwt> { validator.validate(key.sign("""{"alg":"RS256","kid":null}""", buildPayloadJson())) }
+        }
+
+    @Test
+    fun `published key without kid is not used`() =
+        runTest {
+            val key = TestSigningKey.generate()
+            val validator = JwtValidator(ISSUER, setOf(CLIENT_ID), JwkSetProvider { listOf(key.jwk.copy(kid = null)) })
+            assertFailsWith<UnknownSigningKey> { validator.validate(key.buildToken()) }
+        }
+
+    // --- Wrongly typed members are rejected as unauthorized, never as a server error ---
+
+    @Test
+    fun `alg that is not a string throws UnsupportedAlgorithm`() =
+        runTest {
+            val (key, validator) = fixture()
+            assertFailsWith<UnsupportedAlgorithm> {
+                validator.validate(
+                    key.sign("""{"alg":{"v":"RS256"},"kid":"$KID"}""", buildPayloadJson()),
+                )
+            }
+        }
+
+    @Test
+    fun `kid that is not a string throws MalformedJwt`() =
+        runTest {
+            val (key, validator) = fixture()
+            assertFailsWith<MalformedJwt> { validator.validate(key.sign("""{"alg":"RS256","kid":["$KID"]}""", buildPayloadJson())) }
+        }
+
+    @Test
+    fun `issuer that is not a string throws InvalidIssuer`() =
+        runTest {
+            val (key, validator) = fixture()
+            val payload = buildPayloadJson().replace(""""iss":"$ISSUER"""", """"iss":{"url":"$ISSUER"}""")
+            assertFailsWith<InvalidIssuer> { validator.validate(key.buildToken(payloadJson = payload)) }
+        }
+
+    @Test
+    fun `exp that is not a number throws TokenExpired`() =
+        runTest {
+            val (key, validator) = fixture()
+            val payload = buildPayloadJson().replace(Regex(""""exp":\d+"""), """"exp":"${futureExp()}"""")
+            assertFailsWith<TokenExpired> { validator.validate(key.buildToken(payloadJson = payload)) }
         }
 
     // --- Signature ---

@@ -9,12 +9,12 @@ import kotlin.time.Duration.Companion.seconds
 
 class SigningKeyRotationTest {
     private class CountingProvider(
-        var keys: Map<String?, JwkKey>,
+        var keys: List<JwkKey>,
     ) : JwkSetProvider {
         var fetches = 0
         var failNext = false
 
-        override suspend fun getKeys(): Map<String?, JwkKey> {
+        override suspend fun getKeys(): List<JwkKey> {
             fetches++
             if (failNext) {
                 failNext = false
@@ -33,7 +33,7 @@ class SigningKeyRotationTest {
     fun `keys are fetched once for repeated tokens`() =
         runTest {
             val key = TestSigningKey.generate("a")
-            val provider = CountingProvider(mapOf("a" to key.jwk))
+            val provider = CountingProvider(listOf(key.jwk))
             val validator = validator(provider, TestClock())
 
             repeat(3) { validator.validate(key.buildToken()) }
@@ -46,12 +46,12 @@ class SigningKeyRotationTest {
         runTest {
             val old = TestSigningKey.generate("old")
             val new = TestSigningKey.generate("new")
-            val provider = CountingProvider(mapOf("old" to old.jwk))
+            val provider = CountingProvider(listOf(old.jwk))
             val clock = TestClock()
             val validator = validator(provider, clock)
             validator.validate(old.buildToken())
 
-            provider.keys = mapOf("old" to old.jwk, "new" to new.jwk)
+            provider.keys = listOf(old.jwk, new.jwk)
             clock.advance(2.minutes)
             validator.validate(new.buildToken())
 
@@ -62,7 +62,7 @@ class SigningKeyRotationTest {
     fun `unknown key ids refetch at most once per interval`() =
         runTest {
             val key = TestSigningKey.generate("a")
-            val provider = CountingProvider(mapOf("a" to key.jwk))
+            val provider = CountingProvider(listOf(key.jwk))
             val clock = TestClock()
             val validator = validator(provider, clock)
             validator.validate(key.buildToken())
@@ -80,7 +80,7 @@ class SigningKeyRotationTest {
     fun `failed first fetch is retried on the next token`() =
         runTest {
             val key = TestSigningKey.generate("a")
-            val provider = CountingProvider(mapOf("a" to key.jwk)).apply { failNext = true }
+            val provider = CountingProvider(listOf(key.jwk)).apply { failNext = true }
             val validator = validator(provider, TestClock())
 
             assertFailsWith<IllegalStateException> { validator.validate(key.buildToken()) }
@@ -93,7 +93,7 @@ class SigningKeyRotationTest {
     fun `failed refresh keeps the known keys`() =
         runTest {
             val key = TestSigningKey.generate("a")
-            val provider = CountingProvider(mapOf("a" to key.jwk))
+            val provider = CountingProvider(listOf(key.jwk))
             val clock = TestClock()
             val validator = validator(provider, clock)
             validator.validate(key.buildToken())
@@ -115,6 +115,6 @@ class SigningKeyRotationTest {
                 JwkSetProvider.fromJson {
                     """{"keys":[{"kid":"k1","kty":"RSA","alg":"RS256","n":"abc","e":"AQAB","use":"sig","x5t":"ignored"}]}"""
                 }
-            assertEquals(JwkKey(kid = "k1", kty = "RSA", alg = "RS256", n = "abc", e = "AQAB", use = "sig"), provider.getKeys()["k1"])
+            assertEquals(JwkKey(kid = "k1", kty = "RSA", alg = "RS256", n = "abc", e = "AQAB", use = "sig"), provider.getKeys().single())
         }
 }

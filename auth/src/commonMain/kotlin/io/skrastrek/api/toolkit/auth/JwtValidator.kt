@@ -3,7 +3,8 @@ package io.skrastrek.api.toolkit.auth
 import io.skrastrek.api.toolkit.model.Error
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -69,9 +70,9 @@ class JwtValidator(
         val header =
             runCatching { decodeJsonPart(headerPart) }
                 .getOrElse { throw MalformedJwt("invalid header") }
-        val alg = header["alg"]?.jsonPrimitive?.content
+        val alg = header.string("alg")
         if (alg != "RS256") throw UnsupportedAlgorithm(alg)
-        val kid = header["kid"]?.jsonPrimitive?.content
+        val kid = header.string("kid") ?: throw MalformedJwt("missing kid")
         val publicKey = signingKeys.find(kid) ?: throw UnknownSigningKey()
 
         val signatureValid =
@@ -94,10 +95,10 @@ class JwtValidator(
         json.decodeFromString<JsonObject>(base64UrlDecoder.decode(part).decodeToString(throwOnInvalidSequence = true))
 
     private fun JsonObject.validateClaims() {
-        val iss = this["iss"]?.jsonPrimitive?.content
-        val tokenUse = this["token_use"]?.jsonPrimitive?.content
-        val clientId = this["client_id"]?.jsonPrimitive?.content
-        val exp = this["exp"]?.jsonPrimitive?.content?.toLongOrNull()
+        val iss = string("iss")
+        val tokenUse = string("token_use")
+        val clientId = string("client_id")
+        val exp = (this["exp"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
 
         if (iss != issuer) throw InvalidIssuer()
         if (tokenUse != "access") throw MalformedJwt("unexpected token_use: $tokenUse")
@@ -106,12 +107,10 @@ class JwtValidator(
     }
 
     private fun JsonObject.toJwtClaims(): JwtClaims {
-        val sub = this["sub"]?.jsonPrimitive?.content ?: throw MalformedJwt("Missing sub claim")
-        val clientId = this["client_id"]?.jsonPrimitive?.content!!
+        val sub = string("sub") ?: throw MalformedJwt("Missing sub claim")
+        val clientId = string("client_id") ?: throw UnauthorizedClient()
         val scope =
-            this["scope"]
-                ?.jsonPrimitive
-                ?.content
+            string("scope")
                 ?.split(" ")
                 .orEmpty()
         return JwtClaims(
@@ -122,3 +121,7 @@ class JwtValidator(
         )
     }
 }
+
+// The value of a string member; null when it is absent, JSON null, or not a string. Reading members
+// with `jsonPrimitive` instead would throw on an object or array, outside the checks that answer 401.
+private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
