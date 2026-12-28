@@ -11,7 +11,6 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.9.1"
 kotlinx-serialization = "1.13.0"
 
-# The versions the AWS SDK for Kotlin uses on Kotlin/Native, so they add nothing to a Lambda that has it.
 bignum = "0.3.10"
 okio = "3.18.2"
 
