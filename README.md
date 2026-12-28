@@ -16,7 +16,7 @@ To serve a Ktor application from AWS Lambda, see [aws-lambda-kotlin](https://git
 | `api-toolkit-model` | Core interfaces: `Error`, `Versionable`, `Modifiable` |
 | `api-toolkit-auth` | Framework-independent `JwtValidator` (RS256, JWKS with key rotation), `HmacAuthTokenGenerator/Validator`, `TokenValidator` |
 | `api-toolkit-ktor-errors` | `StatusPages` integration: `apiErrors`, `respondError`, `toError()`, `ErrorResponse` |
-| `api-toolkit-ktor-caching` | Conditional responses from `Versionable`/`Modifiable`: `respondIfNoneMatch`, `respondIfModifiedSince`, `respondConditionally` |
+| `api-toolkit-ktor-caching` | Conditional responses from `Versionable`/`Modifiable`: `respondIfNoneMatch`, `respondIfModifiedSince`, `respondConditionally`; ETags from response bodies for `ConditionalHeaders`: `bodyEntityTags` |
 | `api-toolkit-ktor-auth` | Ktor authentication providers: `jwtBearer`, `hmacAuthToken`, `token`; `JwkSetProvider.fromIssuer` |
 
 ## Usage
@@ -29,6 +29,8 @@ fun Application.module() {
     install(StatusPages) {
         apiErrors { call, error -> if (error is Error.Unexpected) log.error("${call.request.uri} failed", error) }
     }
+    // Every GET 200 without an ETag of its own gets one from its body, and 304 when the client's copy is current.
+    install(ConditionalHeaders) { bodyEntityTags() }
     install(Authentication) {
         hmacAuthToken(validator = linkValidator) { payload -> User(payload.userId) }
         jwtBearer(validator = jwtValidator) { claims -> User(claims.sub) }
