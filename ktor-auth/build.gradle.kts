@@ -14,8 +14,8 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.ktor.server.test.host)
             implementation(libs.ktor.client.mock)
-            implementation(libs.cryptography.core)
-            implementation(libs.cryptography.provider.optimal)
+            implementation(libs.bignum)
+            implementation(libs.okio)
         }
     }
 }

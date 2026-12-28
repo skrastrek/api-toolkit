@@ -1,13 +1,11 @@
 package io.skrastrek.api.toolkit.auth
 
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.algorithms.HMAC
-import dev.whyoleg.cryptography.algorithms.SHA256
 import io.skrastrek.api.toolkit.model.Error
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -35,15 +33,9 @@ internal val hmacJson = Json { ignoreUnknownKeys = true }
 internal class HmacSha256(
     secret: String,
 ) {
-    private val key =
-        CryptographyProvider.Default
-            .get(HMAC)
-            .keyDecoder(SHA256)
-            .decodeFromByteArrayBlocking(HMAC.Key.Format.RAW, secret.encodeToByteArray())
+    private val key = secret.encodeUtf8()
 
-    private val generator = key.signatureGenerator()
-
-    fun sign(data: String): ByteArray = generator.generateSignatureBlocking(data.encodeToByteArray())
+    fun sign(data: String): ByteArray = data.encodeUtf8().hmacSha256(key).toByteArray()
 }
 
 class HmacAuthTokenGenerator<P>(
@@ -84,8 +76,7 @@ class HmacAuthTokenValidator<P>(
         val providedSig =
             runCatching { base64UrlDecoder.decode(signaturePart) }
                 .getOrElse { throw MalformedHmacToken("invalid signature encoding") }
-        // Not cryptography-kotlin's signatureVerifier(): its OpenSSL provider, the one on Linux native,
-        // compares with contentEquals, which returns at the first differing byte.
+        // Compared in constant time, so the check leaks no matching prefix of the signature.
         if (!hmac.sign(envelopeEncoded).constantTimeEquals(providedSig)) throw InvalidHmacSignature()
 
         val envelopeJson =

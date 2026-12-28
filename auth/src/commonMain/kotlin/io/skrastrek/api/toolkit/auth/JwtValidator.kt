@@ -77,9 +77,7 @@ class JwtValidator(
 
         val signatureValid =
             runCatching {
-                publicKey
-                    .signatureVerifier()
-                    .tryVerifySignature("$headerPart.$payloadPart".encodeToByteArray(), base64UrlDecoder.decode(signaturePart))
+                publicKey.verifyRs256("$headerPart.$payloadPart".encodeToByteArray(), base64UrlDecoder.decode(signaturePart))
             }.getOrElse { throw InvalidSignature() }
         if (!signatureValid) throw InvalidSignature()
 

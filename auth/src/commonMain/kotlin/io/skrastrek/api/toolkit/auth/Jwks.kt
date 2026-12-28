@@ -1,14 +1,9 @@
 package io.skrastrek.api.toolkit.auth
 
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.algorithms.RSA
-import dev.whyoleg.cryptography.algorithms.SHA256
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -59,7 +54,7 @@ internal class SigningKeys(
     private val minRefreshInterval: Duration,
 ) {
     private class Snapshot(
-        val keys: Map<String, RSA.PKCS1.PublicKey>,
+        val keys: Map<String, RsaPublicKey>,
         val attemptedAt: Instant,
     )
 
@@ -68,7 +63,7 @@ internal class SigningKeys(
     @Volatile
     private var snapshot: Snapshot? = null
 
-    suspend fun find(kid: String): RSA.PKCS1.PublicKey? {
+    suspend fun find(kid: String): RsaPublicKey? {
         snapshot?.keys?.get(kid)?.let { return it }
         return mutex.withLock {
             val current = snapshot
@@ -97,24 +92,15 @@ internal class SigningKeys(
     }
 }
 
-private val rsaKeyDecoder by lazy { CryptographyProvider.Default.get(RSA.PKCS1).publicKeyDecoder(SHA256) }
-
 // Keys this validator cannot use are left out: a token signed with one then fails as an unknown key.
 // Tokens must name their key, so a key without a `kid` could never be selected.
-private suspend fun List<JwkKey>.importRsaKeys(): Map<String, RSA.PKCS1.PublicKey> =
+private fun List<JwkKey>.importRsaKeys(): Map<String, RsaPublicKey> =
     buildMap {
         for (jwk in this@importRsaKeys) {
             val kid = jwk.kid ?: continue
             if (jwk.kty != "RSA") continue
             if (jwk.use != null && jwk.use != "sig") continue
             if (jwk.alg != null && jwk.alg != "RS256") continue
-            val jwkJson =
-                buildJsonObject {
-                    put("kty", "RSA")
-                    put("n", jwk.n)
-                    put("e", jwk.e)
-                }.toString()
-            runCatching { rsaKeyDecoder.decodeFromByteArray(RSA.PublicKey.Format.JWK, jwkJson.encodeToByteArray()) }
-                .onSuccess { put(kid, it) }
+            runCatching { RsaPublicKey.fromJwk(jwk.n, jwk.e) }.onSuccess { put(kid, it) }
         }
     }
