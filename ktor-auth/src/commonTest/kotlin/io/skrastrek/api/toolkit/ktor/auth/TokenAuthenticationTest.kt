@@ -1,8 +1,5 @@
 package io.skrastrek.api.toolkit.ktor.auth
 
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.algorithms.RSA
-import dev.whyoleg.cryptography.algorithms.SHA256
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -60,7 +57,7 @@ private data class LinkPayload(
 
 /** An issuer: signs access tokens and serves its JWK Set to the mock HTTP client. */
 private class Issuer private constructor(
-    private val keyPair: RSA.PKCS1.KeyPair,
+    private val key: TestRsaKey,
     private val jwksJson: String,
 ) {
     var jwksStatus = HttpStatusCode.OK
@@ -83,21 +80,14 @@ private class Issuer private constructor(
                 """{"iss":"$ISSUER","sub":"$sub","client_id":"$CLIENT_ID","exp":$exp,"token_use":"access","scope":"openid"}"""
                     .encodeToByteArray(),
             )
-        val sig = keyPair.privateKey.signatureGenerator().generateSignature("$h.$p".encodeToByteArray())
+        val sig = key.signRs256("$h.$p".encodeToByteArray())
         return "$h.$p.${base64Url.encode(sig)}"
     }
 
     companion object {
-        suspend fun create(): Issuer {
-            val keyPair =
-                CryptographyProvider.Default
-                    .get(RSA.PKCS1)
-                    .keyPairGenerator(digest = SHA256)
-                    .generateKey()
-            val jwk = Json.decodeFromString<JsonObject>(keyPair.publicKey.encodeToByteArray(RSA.PublicKey.Format.JWK).decodeToString())
-            val n = jwk.getValue("n").jsonPrimitive.content
-            val e = jwk.getValue("e").jsonPrimitive.content
-            return Issuer(keyPair, """{"keys":[{"kid":"$KID","kty":"RSA","alg":"RS256","use":"sig","n":"$n","e":"$e"}]}""")
+        fun create(): Issuer {
+            val key = TestRsaKey.next()
+            return Issuer(key, """{"keys":[{"kid":"$KID","kty":"RSA","alg":"RS256","use":"sig","n":"${key.n}","e":"${key.e}"}]}""")
         }
     }
 }

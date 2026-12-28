@@ -67,28 +67,13 @@ dependencies {
 }
 ```
 
-## Cryptography provider
+## Cryptography
 
-`api-toolkit-model` (ETags) and `api-toolkit-auth` (JWT and HMAC) use [cryptography-kotlin](https://github.com/whyoleg/cryptography-kotlin)
-through its API only. The application, e.g. the Lambda function, adds the provider that implements it; without one,
-the first ETag or token fails with `No providers registered`.
-
-| Provider | Platforms | Notes |
-|---|---|---|
-| `cryptography-provider-optimal` | JVM, Linux native | The JDK provider on the JVM, `openssl3-prebuilt` on native |
-| `cryptography-provider-jdk` | JVM | The JDK's own cryptography |
-| `cryptography-provider-openssl3-prebuilt` | Linux native | OpenSSL 3 linked statically: larger binaries, but no system library needed and cross-compiles from any host |
-| `cryptography-provider-openssl3-shared` | Linux native | The system's `libcrypto.so.3`, which `provided.al2023` ships and AWS patches: smaller binaries, but linking needs `libcrypto` for the target architecture, so build in a matching Amazon Linux environment |
-
-```kotlin
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            implementation("dev.whyoleg.cryptography:cryptography-provider-optimal:<version>")
-        }
-    }
-}
-```
+`api-toolkit-model` and `api-toolkit-ktor-caching` (ETags) and `api-toolkit-auth` (JWT and HMAC) need no cryptography
+provider. Digests and HMAC come from [KotlinCrypto](https://github.com/KotlinCrypto), and RS256 JWT signatures are
+verified in Kotlin over [bignum](https://github.com/ionspin/kotlin-multiplatform-bignum). All of it is pure Kotlin, so a
+Kotlin/Native binary links no libcrypto from api-toolkit that could clash with one it already has, such as the AWS-LC
+the AWS SDK for Kotlin links.
 
 ## License
 

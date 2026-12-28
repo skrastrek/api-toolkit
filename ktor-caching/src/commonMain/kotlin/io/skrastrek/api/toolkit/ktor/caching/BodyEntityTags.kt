@@ -1,8 +1,5 @@
 package io.skrastrek.api.toolkit.ktor.caching
 
-import dev.whyoleg.cryptography.CryptographyProvider
-import dev.whyoleg.cryptography.DelicateCryptographyApi
-import dev.whyoleg.cryptography.algorithms.MD5
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -10,6 +7,7 @@ import io.ktor.http.content.EntityTagVersion
 import io.ktor.http.content.OutgoingContent
 import io.ktor.server.plugins.conditionalheaders.ConditionalHeadersConfig
 import io.ktor.server.request.httpMethod
+import org.kotlincrypto.hash.md.MD5
 
 /**
  * Gives successful GET responses an ETag from a hash of their body, so clients can revalidate any of them with
@@ -43,9 +41,5 @@ fun ConditionalHeadersConfig.bodyEntityTags() =
         }
     }
 
-// MD5 fingerprints the body for an ETag, which is no security use. Resolved on first use, so the provider the
-// application adds is registered by then.
-@OptIn(DelicateCryptographyApi::class)
-private val md5Hasher by lazy { CryptographyProvider.Default.get(MD5).hasher() }
-
-private fun ByteArray.md5(): String = md5Hasher.hashBlocking(this).toHexString()
+// MD5 fingerprints the body for an ETag, which is no security use.
+private fun ByteArray.md5(): String = MD5().digest(this).toHexString()
