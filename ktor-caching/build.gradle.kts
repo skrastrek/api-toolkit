@@ -10,6 +10,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.ktor.server.test.host)
+            implementation(libs.cryptography.provider.optimal)
         }
     }
 }

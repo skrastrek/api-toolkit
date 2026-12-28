@@ -11,8 +11,6 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.9.0"
 kotlinx-serialization = "1.13.0"
 
-kotlincrypto-hash = "0.8.0"
-
 cryptography = "0.6.0"
 
 ktor = "3.6.3"
@@ -41,5 +39,3 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinx-datetime" }
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-
-kotlincrypto-hash-md = { group = "org.kotlincrypto.hash", name = "md", version.ref = "kotlincrypto-hash" }
