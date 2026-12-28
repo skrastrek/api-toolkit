@@ -34,6 +34,7 @@ jobs:
         id: gradle-ktlint-check
         run: ./gradlew ktlintCheck
 
+      # Runs the JVM and linuxX64 tests.
       - name: Gradle test
         id: gradle-test
-        run: ./gradlew test
+        run: ./gradlew allTests
