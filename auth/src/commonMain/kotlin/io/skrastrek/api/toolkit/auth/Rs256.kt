@@ -2,7 +2,7 @@ package io.skrastrek.api.toolkit.auth
 
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
-import org.kotlincrypto.hash.sha2.SHA256
+import okio.ByteString.Companion.toByteString
 
 /**
  * An RSA public key that verifies RS256 signatures: RSASSA-PKCS1-v1_5 with SHA-256 (RFC 8017, section 8.2.2).
@@ -83,7 +83,7 @@ internal fun rs256Encoding(
     message: ByteArray,
     size: Int,
 ): ByteArray {
-    val digestInfo = SHA256_DIGEST_INFO_PREFIX + SHA256().digest(message)
+    val digestInfo = SHA256_DIGEST_INFO_PREFIX + message.toByteString().sha256().toByteArray()
     val separator = size - digestInfo.size - 1
     // At least eight bytes of FF padding.
     require(separator >= 10) { "RSA modulus too short for SHA-256" }

@@ -5,7 +5,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import org.kotlincrypto.macs.hmac.sha2.HmacSHA256
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -33,10 +33,9 @@ internal val hmacJson = Json { ignoreUnknownKeys = true }
 internal class HmacSha256(
     secret: String,
 ) {
-    private val key = secret.encodeToByteArray()
+    private val key = secret.encodeUtf8()
 
-    // A Mac keeps state between calls, so each signature gets its own.
-    fun sign(data: String): ByteArray = HmacSHA256(key).doFinal(data.encodeToByteArray())
+    fun sign(data: String): ByteArray = data.encodeUtf8().hmacSha256(key).toByteArray()
 }
 
 class HmacAuthTokenGenerator<P>(

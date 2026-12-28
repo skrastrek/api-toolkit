@@ -11,9 +11,9 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.9.1"
 kotlinx-serialization = "1.13.0"
 
-bignum = "0.4.0"
-kotlincrypto-hash = "0.8.0"
-kotlincrypto-macs = "0.8.0"
+# The versions the AWS SDK for Kotlin uses on Kotlin/Native, so they add nothing to a Lambda that has it.
+bignum = "0.3.10"
+okio = "3.18.2"
 
 ktor = "3.6.3"
 
@@ -28,9 +28,7 @@ maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publ
 [libraries]
 bignum = { group = "com.ionspin.kotlin", name = "bignum", version.ref = "bignum" }
 
-kotlincrypto-hash-md = { group = "org.kotlincrypto.hash", name = "md", version.ref = "kotlincrypto-hash" }
-kotlincrypto-hash-sha2 = { group = "org.kotlincrypto.hash", name = "sha2", version.ref = "kotlincrypto-hash" }
-kotlincrypto-macs-hmac-sha2 = { group = "org.kotlincrypto.macs", name = "hmac-sha2", version.ref = "kotlincrypto-macs" }
+okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }

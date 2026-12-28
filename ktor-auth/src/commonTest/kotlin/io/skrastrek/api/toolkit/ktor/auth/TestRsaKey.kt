@@ -2,7 +2,7 @@ package io.skrastrek.api.toolkit.ktor.auth
 
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import com.ionspin.kotlin.bignum.integer.Sign
-import org.kotlincrypto.hash.sha2.SHA256
+import okio.ByteString.Companion.toByteString
 import kotlin.io.encoding.Base64
 
 // Declared before KEYS, which uses it while the file initialises.
@@ -91,7 +91,7 @@ private fun rs256Encoding(
     message: ByteArray,
     size: Int,
 ): ByteArray {
-    val digestInfo = SHA256_DIGEST_INFO_PREFIX + SHA256().digest(message)
+    val digestInfo = SHA256_DIGEST_INFO_PREFIX + message.toByteString().sha256().toByteArray()
     return ByteArray(size).also {
         it[1] = 0x01
         it.fill(0xFF.toByte(), 2, size - digestInfo.size - 1)

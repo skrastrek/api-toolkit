@@ -8,7 +8,7 @@ kotlin {
             api(project(":model"))
             api(libs.ktor.server.core)
             api(libs.ktor.server.conditional.headers)
-            implementation(libs.kotlincrypto.hash.md)
+            implementation(libs.okio)
         }
         commonTest.dependencies {
             implementation(libs.ktor.server.test.host)

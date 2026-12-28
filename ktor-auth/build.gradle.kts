@@ -15,7 +15,7 @@ kotlin {
             implementation(libs.ktor.server.test.host)
             implementation(libs.ktor.client.mock)
             implementation(libs.bignum)
-            implementation(libs.kotlincrypto.hash.sha2)
+            implementation(libs.okio)
         }
     }
 }

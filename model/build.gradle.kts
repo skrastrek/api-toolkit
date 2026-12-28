@@ -6,7 +6,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.datetime)
-            implementation(libs.kotlincrypto.hash.md)
+            implementation(libs.okio)
         }
     }
 }

@@ -1,6 +1,6 @@
 package io.skrastrek.api.toolkit.model
 
-import org.kotlincrypto.hash.md.MD5
+import okio.ByteString.Companion.encodeUtf8
 
 interface Versionable {
     /**
@@ -14,4 +14,4 @@ interface Versionable {
 fun <T : Versionable> List<T>.md5(seed: String = ""): String = (joinToString { it.md5() } + seed).md5()
 
 // MD5 is broken for security, which is not its use here: it only fingerprints a representation for ETags.
-internal fun String.md5(): String = MD5().digest(encodeToByteArray()).toHexString()
+internal fun String.md5(): String = encodeUtf8().md5().hex()

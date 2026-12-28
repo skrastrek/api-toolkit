@@ -7,7 +7,7 @@ import io.ktor.http.content.EntityTagVersion
 import io.ktor.http.content.OutgoingContent
 import io.ktor.server.plugins.conditionalheaders.ConditionalHeadersConfig
 import io.ktor.server.request.httpMethod
-import org.kotlincrypto.hash.md.MD5
+import okio.ByteString.Companion.toByteString
 
 /**
  * Gives successful GET responses an ETag from a hash of their body, so clients can revalidate any of them with
@@ -42,4 +42,4 @@ fun ConditionalHeadersConfig.bodyEntityTags() =
     }
 
 // MD5 fingerprints the body for an ETag, which is no security use.
-private fun ByteArray.md5(): String = MD5().digest(this).toHexString()
+private fun ByteArray.md5(): String = toByteString().md5().hex()

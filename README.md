@@ -70,10 +70,10 @@ dependencies {
 ## Cryptography
 
 `api-toolkit-model` and `api-toolkit-ktor-caching` (ETags) and `api-toolkit-auth` (JWT and HMAC) need no cryptography
-provider. Digests and HMAC come from [KotlinCrypto](https://github.com/KotlinCrypto), and RS256 JWT signatures are
-verified in Kotlin over [bignum](https://github.com/ionspin/kotlin-multiplatform-bignum). All of it is pure Kotlin, so a
-Kotlin/Native binary links no libcrypto from api-toolkit that could clash with one it already has, such as the AWS-LC
-the AWS SDK for Kotlin links.
+provider. Digests and HMAC come from [Okio](https://square.github.io/okio/): the JDK's on the JVM, Kotlin on
+Kotlin/Native. RS256 JWT signatures are verified in Kotlin over [bignum](https://github.com/ionspin/kotlin-multiplatform-bignum).
+Nothing native is linked, so a Kotlin/Native binary gets no libcrypto from api-toolkit that could clash with one it
+already has, such as the AWS-LC the AWS SDK for Kotlin links; the AWS SDK depends on Okio and bignum itself.
 
 ## License
 
