@@ -30,11 +30,12 @@ fun Application.module() {
         apiErrors { call, error -> if (error is Error.Unexpected) log.error("${call.request.uri} failed", error) }
     }
     install(Authentication) {
-        hmacAuthToken("link", linkValidator) { payload -> User(payload.userId) }
-        jwtBearer("jwt", jwtValidator) { claims -> User(claims.sub) }
+        hmacAuthToken(validator = linkValidator) { payload -> User(payload.userId) }
+        jwtBearer(validator = jwtValidator) { claims -> User(claims.sub) }
     }
     routing {
-        authenticate("link", "jwt") {
+        // A link token, if present, takes precedence; otherwise a bearer token is required.
+        authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) {
             get("/events/{id}") {
                 val event = events.find(call.parameters.getOrFail("id")) ?: throw EventNotFound()
                 call.respondIfNoneMatch(event) { call.respond(event.toResponse()) }

@@ -21,6 +21,16 @@ import io.skrastrek.api.toolkit.auth.TokenValidator
 import io.skrastrek.api.toolkit.ktor.errors.respondError
 
 /**
+ * The provider names [hmacAuthToken] and [jwtBearer] register under unless given another, for routes to
+ * refer to them by: `authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) { ... }`. Pass a name explicitly only to
+ * register a second provider of the same kind, e.g. for another issuer.
+ */
+object AuthProviderNames {
+    const val HMAC_AUTH_TOKEN = "hmac-auth-token"
+    const val JWT_BEARER = "jwt-bearer"
+}
+
+/**
  * Authenticates with a token that [extract] takes from the call and [validator] checks.
  *
  * - No token: the provider challenges with 401 and an `ErrorResponse` body (plus `WWW-Authenticate:
@@ -33,12 +43,12 @@ import io.skrastrek.api.toolkit.ktor.errors.respondError
  *
  * ```
  * install(Authentication) {
- *     hmacAuthToken("link", hmacValidator) { payload -> User(payload.userId) }
- *     jwtBearer("jwt", jwtValidator) { claims -> User(claims.sub) }
+ *     hmacAuthToken(validator = hmacValidator) { payload -> User(payload.userId) }
+ *     jwtBearer(validator = jwtValidator) { claims -> User(claims.sub) }
  * }
  * routing {
  *     // A link token, if present, takes precedence; otherwise a bearer token is required.
- *     authenticate("link", "jwt") { get("/me") { call.respond(call.principal<User>()!!) } }
+ *     authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) { get("/me") { call.respond(call.principal<User>()!!) } }
  * }
  * ```
  */
@@ -60,14 +70,14 @@ fun <C, P : Any> AuthenticationConfig.token(
  * `authOrPrincipalFilter` (by listing this provider after the one whose principal takes precedence).
  */
 fun <P : Any> AuthenticationConfig.jwtBearer(
-    name: String? = null,
+    name: String = AuthProviderNames.JWT_BEARER,
     validator: JwtValidator,
     toPrincipal: suspend ApplicationCall.(claims: JwtClaims) -> P,
 ) = token(name, validator, challengeScheme = "Bearer", extract = { bearerToken() }, toPrincipal = toPrincipal)
 
 /** [token] authentication with an HMAC token in the [queryParameter] query parameter, as links carry it. */
 fun <C, P : Any> AuthenticationConfig.hmacAuthToken(
-    name: String? = null,
+    name: String = AuthProviderNames.HMAC_AUTH_TOKEN,
     validator: HmacAuthTokenValidator<C>,
     queryParameter: String = "authToken",
     toPrincipal: suspend ApplicationCall.(payload: C) -> P,

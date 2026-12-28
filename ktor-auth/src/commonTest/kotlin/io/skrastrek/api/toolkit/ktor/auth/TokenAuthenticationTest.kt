@@ -25,6 +25,8 @@ import io.skrastrek.api.toolkit.auth.HmacAuthTokenGenerator
 import io.skrastrek.api.toolkit.auth.HmacAuthTokenValidator
 import io.skrastrek.api.toolkit.auth.JwkSetProvider
 import io.skrastrek.api.toolkit.auth.JwtValidator
+import io.skrastrek.api.toolkit.ktor.auth.AuthProviderNames.HMAC_AUTH_TOKEN
+import io.skrastrek.api.toolkit.ktor.auth.AuthProviderNames.JWT_BEARER
 import io.skrastrek.api.toolkit.ktor.errors.apiErrors
 import io.skrastrek.api.toolkit.model.Error
 import kotlinx.coroutines.test.runTest
@@ -111,7 +113,7 @@ class TokenAuthenticationTest {
 
     private fun linkToken(userId: String) = links.generateToken(LinkPayload(userId), Clock.System.now())
 
-    /** GET [path] against an app with the "link" (HMAC) and "jwt" providers and routes using them. */
+    /** GET [path] against an app with the HMAC link token and JWT bearer providers, registered under their default names. */
     private fun call(
         issuer: Issuer,
         path: String,
@@ -135,10 +137,10 @@ class TokenAuthenticationTest {
     ) {
         install(StatusPages) { apiErrors { _, error -> onError(error) } }
         install(io.ktor.server.auth.Authentication) {
-            hmacAuthToken("link", HmacAuthTokenValidator(SECRET, LinkPayload.serializer())) { User(it.userId, via = "link") }
+            hmacAuthToken(validator = HmacAuthTokenValidator(SECRET, LinkPayload.serializer())) { User(it.userId, via = "link") }
             jwtBearer(
-                "jwt",
-                JwtValidator(ISSUER, setOf(CLIENT_ID), JwkSetProvider.fromIssuer(ISSUER, issuer.httpClient)),
+                validator =
+                    JwtValidator(ISSUER, setOf(CLIENT_ID), JwkSetProvider.fromIssuer(ISSUER, issuer.httpClient)),
             ) { User(it.sub, via = "jwt") }
         }
         routing {
@@ -146,9 +148,9 @@ class TokenAuthenticationTest {
                 val user = call.principal<User>()
                 call.respondText(user?.let { "${it.id} via ${it.via}" } ?: "anonymous")
             }
-            authenticate("jwt") { get("/jwt", whoAmI) }
-            authenticate("jwt", optional = true) { get("/optional", whoAmI) }
-            authenticate("link", "jwt") { get("/link-or-jwt", whoAmI) }
+            authenticate(JWT_BEARER) { get("/jwt", whoAmI) }
+            authenticate(JWT_BEARER, optional = true) { get("/optional", whoAmI) }
+            authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) { get("/link-or-jwt", whoAmI) }
         }
     }
 
