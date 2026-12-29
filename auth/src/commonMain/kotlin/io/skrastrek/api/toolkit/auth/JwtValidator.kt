@@ -118,6 +118,8 @@ class JwtValidator(
             raw = this,
         )
     }
+
+    companion object
 }
 
 // The value of a string member; null when it is absent, JSON null, or not a string. Reading members
