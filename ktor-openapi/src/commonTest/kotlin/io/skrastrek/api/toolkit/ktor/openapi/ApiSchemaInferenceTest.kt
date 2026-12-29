@@ -92,6 +92,14 @@ class ApiSchemaInferenceTest {
     }
 
     @Test
+    fun `classes without an api schema are named by the schema name of their simple name`() {
+        val renamed = ApiSchemaInference(emptyList(), schemaName = { it.removeSuffix("Response") }).jsonSchema<EventResponse>()
+        assertEquals("Event", renamed.title)
+        assertEquals("Location", (renamed.properties!!.getValue("location") as ReferenceOr.Value).value.title)
+        assertEquals("Visibility", (renamed.properties!!.getValue("visibility") as ReferenceOr.Value).value.title)
+    }
+
+    @Test
     fun `properties are required unless optional or nullable and nullable ones are not typed as null`() {
         assertEquals(listOf("id", "name", "visibility", "inputs", "start", "capacity", "labels", "children"), event.required)
         assertEquals(JsonSchema(type = JsonType.STRING), property("description"))
