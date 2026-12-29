@@ -59,8 +59,9 @@ fun Application.module() {
         info = OpenApiInfo(title = "Event API", version = "1.0.0"),
         servers = listOf(Server(url = "https://api.example.com/event/v1")),
         securitySchemes = mapOf(JWT_BEARER to oAuthAuthorizationCodeSecurityScheme(authorizeUrl, tokenUrl)),
-        // A class with its own component name; any other is named by its simple name.
+        // A class with its own component name; any other is named by schemaName of its simple name (default: as is).
         schemas = listOf(ApiSchema("CreateEvent", CreateEventRequest.serializer())),
+        schemaName = { it.removeSuffix("Response") },
     )
     routing {
         authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) {

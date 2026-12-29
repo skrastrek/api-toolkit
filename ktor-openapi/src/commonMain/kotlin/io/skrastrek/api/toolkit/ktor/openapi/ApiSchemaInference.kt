@@ -31,7 +31,7 @@ class ApiSchema(
  * Infers JSON schemas from kotlinx.serialization descriptors as the API documents them:
  *
  * - Every class, sealed type and enum is a component schema, referenced by `$ref`. It is named by its [ApiSchema], or
- *   else by its simple name. The schema's title carries the name, which Ktor's OpenAPI generation collects into
+ *   else by [schemaName] of its simple name. The schema's title carries the name, which Ktor's OpenAPI generation collects into
  *   `components/schemas`.
  * - A sealed type is a `oneOf` its subclasses with a discriminator mapping; each subclass gets the discriminator as a
  *   required property with its single value.
@@ -49,6 +49,7 @@ class ApiSchema(
 class ApiSchemaInference(
     schemas: List<ApiSchema>,
     private val module: SerializersModule = EmptySerializersModule(),
+    private val schemaName: (simpleName: String) -> String = { it },
 ) : JsonSchemaInference {
     // By descriptor first: sealed subclasses of different parents may share a serial name, such as "string".
     private val namesByDescriptor = schemas.associate { it.serializer.descriptor to it.name }
@@ -69,7 +70,7 @@ class ApiSchemaInference(
     private fun nameOf(descriptor: SerialDescriptor): String =
         namesByDescriptor[descriptor.nonNullOriginal]
             ?: namesBySerialName[descriptor.nonNullSerialName]
-            ?: descriptor.nonNullSerialName.substringAfterLast('.')
+            ?: schemaName(descriptor.nonNullSerialName.substringAfterLast('.'))
 
     private fun schemaOf(
         descriptor: SerialDescriptor,

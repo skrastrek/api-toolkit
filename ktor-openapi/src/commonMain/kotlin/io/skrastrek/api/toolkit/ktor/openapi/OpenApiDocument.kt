@@ -24,7 +24,8 @@ import kotlinx.serialization.json.Json
 /**
  * Serves the OpenAPI document of the application's routes at [path], in JSON, generated once on first request.
  *
- * Schemas are inferred by an [ApiSchemaInference] of [schemas]; [ErrorResponse], as [errors] documents it, is the
+ * Schemas are inferred by an [ApiSchemaInference] of [schemas], naming any other class by [schemaName] of its simple
+ * name, e.g. `{ it.removeSuffix("Request") }`; [ErrorResponse], as [errors] documents it, is the
  * component [errorSchemaName]. The [securitySchemes] are registered with the application, so a route in
  * `authenticate(name) { }` is documented with the requirement of the scheme named like the provider, and its scopes.
  *
@@ -43,13 +44,18 @@ fun Application.openApiDocument(
     tags: List<Tag> = emptyList(),
     securitySchemes: Map<String, SecurityScheme> = emptyMap(),
     schemas: List<ApiSchema> = emptyList(),
+    schemaName: (simpleName: String) -> String = { it },
     errorSchemaName: String = "Error",
     path: String = "/openapi.json",
 ) {
     securitySchemes.forEach { (name, scheme) -> registerSecurityScheme(name, scheme) }
     val source =
         OpenApiDocSource.Routing(
-            schemaInference = ApiSchemaInference(schemas + ApiSchema(errorSchemaName, ErrorResponse.serializer())),
+            schemaInference =
+                ApiSchemaInference(
+                    schemas = schemas + ApiSchema(errorSchemaName, ErrorResponse.serializer()),
+                    schemaName = schemaName,
+                ),
             serializeModel = { document -> documentJson.encodeToString(document.normalized()) },
             routes = { routingRoot.descendants() },
         )
