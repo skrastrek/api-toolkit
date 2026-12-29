@@ -119,7 +119,6 @@ class JwtValidator(
         )
     }
 
-    /** Lets consumers add factories, such as `fun JwtValidator.Companion.fromEnvironment()`. */
     companion object
 }
 
