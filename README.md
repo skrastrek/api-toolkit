@@ -4,7 +4,7 @@
 [![Maven Central](https://img.shields.io/maven-central/v/io.skrastrek/api-toolkit-model)](https://central.sonatype.com/search?q=g:io.skrastrek)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-Kotlin Multiplatform utilities for API development with Ktor — error handling, HTTP caching and JWT/HMAC authentication.
+Kotlin Multiplatform utilities for API development with Ktor — error handling, HTTP caching, JWT/HMAC authentication and OpenAPI documentation.
 
 Every module targets the JVM and Kotlin/Native `linuxX64` and `linuxArm64` (the `provided.al2023` Lambda runtime).
 To serve a Ktor application from AWS Lambda, see [aws-lambda-kotlin](https://github.com/skrastrek/aws-lambda-kotlin)'s `ktor` module.
@@ -18,6 +18,7 @@ To serve a Ktor application from AWS Lambda, see [aws-lambda-kotlin](https://git
 | `api-toolkit-ktor-errors` | `StatusPages` integration: `apiErrors`, `respondError`, `toError()`, `ErrorResponse` |
 | `api-toolkit-ktor-caching` | Conditional responses from `Versionable`/`Modifiable`: `respondIfNoneMatch`, `respondIfModifiedSince`, `respondConditionally`; ETags from response bodies for `ConditionalHeaders`: `bodyEntityTags` |
 | `api-toolkit-ktor-auth` | Ktor authentication providers: `jwtBearer`, `hmacAuthToken`, `token`; `JwkSetProvider.fromIssuer` |
+| `api-toolkit-ktor-openapi` | A stable OpenAPI document from the routes' `describe { }`: `openApiDocument`, `ApiSchemaInference`, `json`/`empty`/`errors` bodies, `oAuthAuthorizationCodeSecurityScheme` |
 
 ## Usage
 
@@ -47,9 +48,47 @@ fun Application.module() {
 }
 ```
 
-For OpenAPI documentation, use Ktor's `ktor-server-routing-openapi`: it derives JSON schemas from kotlinx.serialization
-descriptors, including sealed `oneOf` types, and its `io.ktor.openapi.JsonSchema` annotations replace the former
-`api-toolkit-openapi-annotations`.
+## OpenAPI
+
+`api-toolkit-ktor-openapi` builds on Ktor's `ktor-server-routing-openapi`, so routes document themselves with
+`describe { }`, and keeps the document stable for the clients generated from it:
+
+```kotlin
+fun Application.module() {
+    openApiDocument(
+        info = OpenApiInfo(title = "Event API", version = "1.0.0"),
+        servers = listOf(Server(url = "https://api.example.com/event/v1")),
+        securitySchemes = mapOf(JWT_BEARER to oAuthAuthorizationCodeSecurityScheme(authorizeUrl, tokenUrl)),
+        // A class with its own component name; any other is named by its simple name.
+        schemas = listOf(ApiSchema("CreateEvent", CreateEventRequest.serializer())),
+    )
+    routing {
+        authenticate(HMAC_AUTH_TOKEN, JWT_BEARER) {
+            post("/events") { /* ... */ }.describe {
+                operationId = "createEvent"
+                requestBody { json(exampleCreateEvent, name = "CreateEvent") }
+                responses {
+                    json(HttpStatusCode.Created, exampleEvent, name = "Event")
+                    errors(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized)
+                }
+            }
+        }
+    }
+}
+```
+
+- **`ApiSchemaInference`:** infers schemas from kotlinx.serialization descriptors.
+  - Every class, sealed type and enum is a named component.
+  - Sealed types are `oneOf` with a discriminator mapping.
+  - Nullable properties are optional, not typed as `null`.
+  - The `io.ktor.openapi.JsonSchema` constraint annotations apply (they replace the former `api-toolkit-openapi-annotations`).
+- **`json(example, name)`:** documents a body with its example, encoded as the API sends it. `name` names both the example and the schema, so one class can be documented as, say, `CreateThing` and `UpdateThing`.
+- **`errors(...)`:** documents `ErrorResponse` bodies, as `apiErrors` sends them.
+- **The served document:**
+  - Paths and schemas are sorted.
+  - Query parameters come before path parameters.
+  - Security requirements name only declared schemes, so an HMAC link token is left out.
+  - A route with `authenticate(..., optional = true)` is documented as `security: []`.
 
 ## Installation
 
@@ -64,6 +103,7 @@ dependencies {
     implementation("io.skrastrek:api-toolkit-ktor-errors:<version>")
     implementation("io.skrastrek:api-toolkit-ktor-caching:<version>")
     implementation("io.skrastrek:api-toolkit-ktor-auth:<version>")
+    implementation("io.skrastrek:api-toolkit-ktor-openapi:<version>")
 }
 ```
 
