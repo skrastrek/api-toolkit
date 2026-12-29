@@ -16,4 +16,5 @@ include(
     "ktor-errors",
     "ktor-caching",
     "ktor-auth",
+    "ktor-openapi",
 )
