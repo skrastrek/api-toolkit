@@ -11,7 +11,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.9.1"
 kotlinx-serialization = "1.13.0"
 
-bignum = "0.3.10"
+bignum = "0.4.0"
 okio = "3.18.2"
 
 ktor = "3.6.3"
